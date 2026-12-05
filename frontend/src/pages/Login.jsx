@@ -1,0 +1,44 @@
+import { useState } from "react"
+import { Navigate } from "react-router-dom"
+import { useAuth } from "../auth/AuthContext.jsx"
+import { ApiError } from "../lib/api.js"
+
+export default function Login() {
+  const { usuario, login } = useAuth()
+  const [email, setEmail] = useState("")
+  const [senha, setSenha] = useState("")
+  const [erro, setErro] = useState("")
+  const [enviando, setEnviando] = useState(false)
+
+  if (usuario) return <Navigate to="/" replace />
+
+  async function enviar(e) {
+    e.preventDefault()
+    setErro("")
+    setEnviando(true)
+    try {
+      await login(email, senha)
+    } catch (err) {
+      setErro(err instanceof ApiError ? err.message : "Sem conexão com o servidor.")
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <div className="login">
+      <form onSubmit={enviar} className="cartao login-form">
+        <h1>Entrar</h1>
+        <p className="suave">Use o e-mail e a senha cadastrados pelo administrador.</p>
+        <label>E-mail
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
+        </label>
+        <label>Senha
+          <input type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" required />
+        </label>
+        {erro && <p role="alert" className="erro">{erro}</p>}
+        <button className="btn primario" disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>
+      </form>
+    </div>
+  )
+}
