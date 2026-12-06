@@ -1,34 +1,30 @@
-// src/api.js: único ponto de contato com o backend (Go/Fiber).
-// A sessão é um cookie HttpOnly: o navegador envia sozinho, o JavaScript não o enxerga.
+const BASE = import.meta.env.VITE_API_URL || "/api"
 
+// Erros da API vêm como { erro } e, em validação (422), { erro, campos }.
 export class ApiError extends Error {
-  constructor(mensagem, status, campos) {
-    super(mensagem)
+  constructor(status, data) {
+    super(data?.erro || "Não foi possível concluir a operação. Tente novamente.")
     this.status = status
-    this.campos = campos || {} // em 422: { campo: 'mensagem' }
+    this.campos = data?.campos || {}
   }
 }
 
-export async function api(caminho, { method = 'GET', body } = {}) {
-  let r
-  try {
-    r = await fetch('/api' + caminho, {
-      method,
-      credentials: 'include',
-      headers: body ? { 'Content-Type': 'application/json' } : {},
-      body: body ? JSON.stringify(body) : undefined,
-    })
-  } catch {
-    throw new ApiError('Não foi possível conectar ao servidor.', 0)
+export async function api(path, { method = "GET", body, params } = {}) {
+  const qs = params
+    ? "?" + new URLSearchParams(Object.entries(params).filter(([, v]) => v !== "" && v != null))
+    : ""
+  const res = await fetch(BASE + path + qs, {
+    method,
+    credentials: "include", // cookie de sessão HttpOnly
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const data = res.status === 204 ? null : await res.json().catch(() => null)
+  if (!res.ok) {
+    if (res.status === 401 && path !== "/auth/login") window.dispatchEvent(new Event("sessao-expirada"))
+    throw new ApiError(res.status, data)
   }
-  const dados = r.status === 204 ? null : await r.json().catch(() => null)
-
-  // 401 fora do login = sessão expirada (8 h sem uso). O store escuta este evento e volta ao login.
-  if (r.status === 401 && !caminho.startsWith('/auth/login')) window.dispatchEvent(new Event('sessao-expirada'))
-
-  if (!r.ok) throw new ApiError(dados?.erro || 'Erro inesperado.', r.status, dados?.campos)
-  return dados
+  return data
 }
 
-// A API manda quantidades como string ("18.5") por causa do NUMERIC. Para mostrar, converta:
-export const comoNumero = (s) => Number(s)
+export const lista = (r) => (Array.isArray(r) ? r : r?.dados ?? [])
