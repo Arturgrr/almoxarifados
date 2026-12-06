@@ -42,7 +42,7 @@ export default function ObraGerenciar() {
       {obra && (<>
         <div className="cabecalho">
           <h1>{obra.nome}</h1>
-          <span className={`selo ${encerrada ? "" : "ok"}`}>{encerrada ? "Encerrada" : "Em andamento"}</span>
+          <span className={`selo ${encerrada ? "" : "ok"}`}>{encerrada ? "Concluída" : "Em andamento"}</span>
         </div>
         <p className="suave">
           {[obra.cidade, obra.endereco].filter(Boolean).join(" · ") || "Sem endereço"} · Início: {data(obra.data_inicio)}
@@ -53,7 +53,7 @@ export default function ObraGerenciar() {
           <button className="btn secundario" onClick={() => setEdit(obra)}>Editar dados</button>
           {encerrada
             ? <button className="btn primario" onClick={() => rodar(() => api(`/empreendimentos/${id}/reabrir`, { method: "POST" }), "Obra reaberta.")}>Reabrir obra</button>
-            : <button className="btn perigo" onClick={() => window.confirm("Encerrar esta obra?") && rodar(() => api(`/empreendimentos/${id}/encerrar`, { method: "POST" }), "Obra encerrada.")}>Encerrar obra</button>}
+            : <button className="btn perigo" onClick={() => window.confirm("Encerrar esta obra? Ela ficará disponível só para consulta e não aceitará novas movimentações.") && rodar(() => api(`/empreendimentos/${id}/encerrar`, { method: "POST" }), "Obra encerrada.")}>Encerrar obra</button>}
           <Link className="btn secundario" to={`/obras/${id}`}>Ver saldo</Link>
         </div>
 

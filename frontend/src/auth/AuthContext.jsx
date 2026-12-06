@@ -6,13 +6,17 @@ export const useAuth = () => useContext(Ctx)
 
 export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(null)
+  const [obras, setObras] = useState([])
   const [carregando, setCarregando] = useState(true)
 
   const carregar = useCallback(async () => {
     try {
-      setUsuario((await api("/auth/me")).usuario)
+      const r = await api("/auth/me")
+      setUsuario(r.usuario)
+      setObras(r.empreendimentos ?? [])
     } catch {
       setUsuario(null)
+      setObras([])
     } finally {
       setCarregando(false)
     }
@@ -35,7 +39,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <Ctx.Provider value={{ usuario, carregando, login, logout, ehAdmin: usuario?.perfil === "admin" }}>
+    <Ctx.Provider value={{ usuario, obras, carregando, login, logout, recarregar: carregar, ehAdmin: usuario?.perfil === "admin" }}>
       {children}
     </Ctx.Provider>
   )

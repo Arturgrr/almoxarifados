@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext.jsx'
 import Layout from './components/Layout.jsx'
 import Login from './pages/Login.jsx'
@@ -20,8 +20,11 @@ import AlterarSenha from './pages/AlterarSenha.jsx'
 
 function Protegido() {
   const { usuario, carregando } = useAuth()
-  if (carregando) return <p className="centro">Carregando…</p>
-  return usuario ? <Layout><Outlet /></Layout> : <Navigate to="/login" replace />
+  const { pathname } = useLocation()
+  if (carregando) return <p className="centro" role="status">Carregando…</p>
+  if (!usuario) return <Navigate to="/login" replace />
+  if (usuario.trocar_senha && pathname !== '/conta/senha') return <Navigate to="/conta/senha" replace />
+  return <Layout><Outlet /></Layout>
 }
 
 function SomenteAdmin() {

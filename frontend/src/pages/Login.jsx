@@ -4,13 +4,16 @@ import { useAuth } from "../auth/AuthContext.jsx"
 import { ApiError } from "../lib/api.js"
 
 export default function Login() {
-  const { usuario, login } = useAuth()
+  const { usuario, obras, login } = useAuth()
   const [email, setEmail] = useState("")
   const [senha, setSenha] = useState("")
   const [erro, setErro] = useState("")
   const [enviando, setEnviando] = useState(false)
 
-  if (usuario) return <Navigate to="/" replace />
+  if (usuario) {
+    const destino = usuario.perfil === "admin" ? "/painel" : obras.length === 1 ? `/obras/${obras[0].id}` : "/"
+    return <Navigate to={destino} replace />
+  }
 
   async function enviar(e) {
     e.preventDefault()

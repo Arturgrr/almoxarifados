@@ -1,8 +1,10 @@
 import { useState } from "react"
+import { useAuth } from "../auth/AuthContext.jsx"
 import { api, ApiError } from "../lib/api.js"
 import Campo from "../components/Campo.jsx"
 
 export default function AlterarSenha() {
+  const { usuario, recarregar } = useAuth()
   const [f, setF] = useState({ senha_atual: "", nova_senha: "", confirmacao: "" })
   const [erro, setErro] = useState("")
   const [campos, setCampos] = useState({})
@@ -17,6 +19,7 @@ export default function AlterarSenha() {
       await api("/auth/senha", { method: "PUT", body: f })
       setF({ senha_atual: "", nova_senha: "", confirmacao: "" })
       setOk(true)
+      await recarregar()
     } catch (err) {
       setErro(err instanceof ApiError ? err.message : "Sem conexão com o servidor.")
       if (err instanceof ApiError) setCampos(err.campos)
@@ -28,6 +31,7 @@ export default function AlterarSenha() {
   return (
     <>
       <h1>Alterar senha</h1>
+      {usuario.trocar_senha && <p role="status" className="aviso">Este é o seu primeiro acesso. Crie uma senha nova para continuar.</p>}
       <form onSubmit={enviar} className="form" noValidate>
         <Campo rotulo="Senha atual" erro={campos.senha_atual}>
           <input type="password" autoComplete="current-password" value={f.senha_atual} onChange={set("senha_atual")} />

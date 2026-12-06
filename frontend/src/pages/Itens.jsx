@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { Plus, Search } from "lucide-react"
 import { useAuth } from "../auth/AuthContext.jsx"
 import { api, ApiError, lista } from "../lib/api.js"
@@ -75,7 +76,8 @@ function ItemDialog({ item, categorias, ehAdmin, onClose, onSalvo }) {
 
 export default function Itens() {
   const { ehAdmin } = useAuth()
-  const [busca, setBusca] = useState("")
+  const [sp] = useSearchParams()
+  const [busca, setBusca] = useState(sp.get("busca") ?? "")
   const [ativo, setAtivo] = useState("true")
   const [pagina, setPagina] = useState(1)
   const [res, setRes] = useState(null)
@@ -91,6 +93,7 @@ export default function Itens() {
   }, [busca, ativo, pagina])
 
   useEffect(() => { const t = setTimeout(carregar, 250); return () => clearTimeout(t) }, [carregar])
+  useEffect(() => { setBusca(sp.get("busca") ?? ""); setPagina(1) }, [sp])
   useEffect(() => { api("/categorias", { params: { ativo: "true" } }).then((r) => setCategorias(lista(r))).catch(() => {}) }, [])
 
   async function alternar(i) {
