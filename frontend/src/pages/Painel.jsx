@@ -124,7 +124,7 @@ export default function Painel() {
             <span className="kpi-nota">somando todas as obras em andamento</span>
           </div>
           <div className="cartao kpi">
-            <div className="kpi-topo"><span className="kpi-icone azul"><ArrowLeftRight aria-hidden /></span></div>
+            <div className="kpi-topo"><span className="kpi-icone grafite"><ArrowLeftRight aria-hidden /></span></div>
             <span className="kpi-rotulo">Movimentações em {DIAS} dias</span>
             <strong className="kpi-valor">{num(r.entradas + r.saidas)}</strong>
             <span className="kpi-nota">{num(r.saidas)} saídas · {num(r.entradas)} entradas</span>
@@ -139,7 +139,7 @@ export default function Painel() {
             <span className="kpi-nota">{comPerdas.length === 0 ? "nenhuma perda registrada" : `em ${comPerdas.length} ${comPerdas.length === 1 ? "obra" : "obras"}`}</span>
           </div>
           <div className="cartao kpi">
-            <div className="kpi-topo"><span className="kpi-icone roxo"><Building2 aria-hidden /></span></div>
+            <div className="kpi-topo"><span className="kpi-icone azul"><Building2 aria-hidden /></span></div>
             <span className="kpi-rotulo">Obras em andamento</span>
             <strong className="kpi-valor">{num(obras.length)}</strong>
             <span className="kpi-nota">com almoxarifado próprio</span>

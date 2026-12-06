@@ -4,6 +4,7 @@ import { Building2, ChevronRight, KeyRound, LayoutGrid, LogOut, Package, Package
 import { useAuth } from "../auth/AuthContext.jsx"
 import { api } from "../lib/api.js"
 import { iniciais } from "../lib/format.js"
+import { LogoHorizontal } from "./Logo.jsx"
 
 // Rótulo pequeno acima do título de cada tela (fica no Layout para não repetir em todas as páginas).
 function eyebrow(p) {
@@ -87,8 +88,8 @@ export default function Layout({ children }) {
       <a href="#principal" className="pular">Pular para o conteúdo</a>
       <aside className="lateral">
         <Link to="/" className="marca" aria-label="Almoxarifado A2G, início">
-          <span className="marca-logo" aria-hidden>A2G</span>
-          <span className="marca-texto"><strong>A2G</strong><small>ALMOXARIFADO</small></span>
+          <LogoHorizontal className="marca-logo" titulo="Grupo A2G" />
+          <span className="marca-produto">Almoxarifado</span>
         </Link>
         <nav aria-label="Principal">
           <div className="nav-grupo">

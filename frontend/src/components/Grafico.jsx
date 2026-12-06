@@ -41,24 +41,24 @@ export default function Grafico({ dias }) {
       <svg viewBox={`0 0 ${L} ${A}`} role="img" aria-label={`Gráfico de linhas dos últimos ${dias.length} dias: ${totE} entradas e ${totS} saídas registradas.`}>
         <defs>
           <linearGradient id="gradEntradas" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#0e5a56" stopOpacity=".22" />
-            <stop offset="1" stopColor="#0e5a56" stopOpacity="0" />
+            <stop offset="0" stopColor="#01a583" stopOpacity=".22" />
+            <stop offset="1" stopColor="#01a583" stopOpacity="0" />
           </linearGradient>
           <clipPath id="areaGrafico"><rect x={ml} y={mt} width={L - ml - mr} height={A - mt - mb} /></clipPath>
         </defs>
         {[0, 1, 2, 3, 4].map((i) => (
           <g key={i}>
-            <line x1={ml} x2={L - mr} y1={y(i * passo)} y2={y(i * passo)} stroke="#dbe3e0" strokeDasharray={i === 0 ? "0" : "3 4"} />
-            <text x={ml - 8} y={y(i * passo) + 4} textAnchor="end" fontSize="11" fill="#4b5c56">{i * passo}</text>
+            <line x1={ml} x2={L - mr} y1={y(i * passo)} y2={y(i * passo)} stroke="#e5e7ec" strokeDasharray={i === 0 ? "0" : "3 4"} />
+            <text x={ml - 8} y={y(i * passo) + 4} textAnchor="end" fontSize="11" fill="#5e6070">{i * passo}</text>
           </g>
         ))}
         {marcas.map((i) => (
-          <text key={i} x={x(i)} y={A - 6} textAnchor={i === 0 ? "start" : i === dias.length - 1 ? "end" : "middle"} fontSize="11" fill="#4b5c56">{rotuloDia(dias[i].dia)}</text>
+          <text key={i} x={x(i)} y={A - 6} textAnchor={i === 0 ? "start" : i === dias.length - 1 ? "end" : "middle"} fontSize="11" fill="#5e6070">{rotuloDia(dias[i].dia)}</text>
         ))}
         <g clipPath="url(#areaGrafico)">
           <path d={areaE} fill="url(#gradEntradas)" />
-          <path d={linhaE} fill="none" stroke="#0e5a56" strokeWidth="2.5" strokeLinecap="round" />
-          <path d={linhaS} fill="none" stroke="#e8b30f" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="6 5" />
+          <path d={linhaE} fill="none" stroke="#01a583" strokeWidth="2.5" strokeLinecap="round" />
+          <path d={linhaS} fill="none" stroke="#262630" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="6 5" />
         </g>
       </svg>
     </div>
