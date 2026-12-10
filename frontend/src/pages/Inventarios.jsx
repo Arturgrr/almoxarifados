@@ -6,6 +6,7 @@ import { api, ApiError, lista } from "../lib/api.js"
 import { data } from "../lib/format.js"
 import Campo from "../components/Campo.jsx"
 import FormDialog from "../components/FormDialog.jsx"
+import EstadoVazio from "../components/EstadoVazio.jsx"
 
 const STATUS = {
   aberto: "Em andamento",
@@ -231,9 +232,25 @@ export default function Inventarios() {
       {!invs && !erro && (
         <p>Carregando…</p>
       )}
-
+      
       {invs?.length === 0 && (
-        <p>Nenhum inventário feito nesta obra.</p>
+        <EstadoVazio
+          titulo="Nenhum inventário realizado"
+          descricao={
+            obraAtiva
+              ? "Abra um inventário para comparar o estoque físico com as quantidades registradas no sistema."
+              : "Não existem inventários registrados neste empreendimento."
+          }
+        >
+          {podeAbrir && (
+            <button
+              className="btn primario"
+              onClick={novoInventario}
+            >
+              <Plus aria-hidden /> Novo inventário
+            </button>
+          )}
+        </EstadoVazio>
       )}
 
       <ul className="saldos">

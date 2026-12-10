@@ -83,6 +83,31 @@ export default function Layout({ children }) {
   const obrasAtiva = pathname === "/" || pathname.startsWith("/obras")
   const rotulo = eyebrow(pathname)
 
+  useEffect(() => {
+  if (pathname !== "/materiais") return
+
+  function atalho(e) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k"
+      ) {
+        const campo = document.getElementById(
+          "busca-materiais"
+        )
+
+        if (campo && !document.querySelector("dialog[open]")) {
+          e.preventDefault()
+          campo.focus()
+        }
+      }
+    }
+
+    window.addEventListener("keydown", atalho)
+
+    return () => {
+      window.removeEventListener("keydown", atalho)
+    }
+  }, [pathname])
   return (
     <div className="app">
       <a href="#principal" className="pular">Pular para o conteúdo</a>
@@ -123,7 +148,11 @@ export default function Layout({ children }) {
         </div>
       </aside>
       <div className="principal">
-        <header className="topo"><BuscaGlobal /></header>
+        {pathname !== "/materiais" && (
+            <header className="topo">
+              <BuscaGlobal />
+            </header>
+        )}
         <main id="principal" className="conteudo" tabIndex={-1}>
           {rotulo && <p className="eyebrow">{rotulo}</p>}
           {children}

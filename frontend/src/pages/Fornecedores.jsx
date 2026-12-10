@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react"
 import { Plus, Search } from "lucide-react"
 import { useAuth } from "../auth/AuthContext.jsx"
@@ -6,6 +5,8 @@ import { api, ApiError, lista } from "../lib/api.js"
 import Campo from "../components/Campo.jsx"
 import FormDialog from "../components/FormDialog.jsx"
 import Paginacao from "../components/Paginacao.jsx"
+import EstadoVazio from "../components/EstadoVazio.jsx"
+import ConfirmacaoDialog from "../components/ConfirmacaoDialog.jsx"
 
 const POR = 20
 
@@ -145,6 +146,7 @@ export default function Fornecedores() {
   const [aviso, setAviso] = useState("")
   const [erro, setErro] = useState("")
   const [alterando, setAlterando] = useState(null)
+  const [confirmacao, setConfirmacao] = useState(null)
   const [carregando, setCarregando] = useState(true)
   const [revisao, setRevisao] = useState(0)
 
@@ -191,51 +193,63 @@ export default function Fornecedores() {
     }
   }, [busca, ativo, pagina, revisao])
 
-  async function alternar(x) {
-    if (!ehAdmin || alterando !== null) return
+  
+function solicitarAlternancia(x) {
+  if (!ehAdmin || alterando !== null) return
 
-    // Confirmação antes de desativar um fornecedor.
-    if (x.ativo) {
-      const confirmou = window.confirm(
-        `Deseja desativar o fornecedor "${x.nome}"?\n\n` +
-        "Ele não estará disponível para novas compras, " +
-        "mas seus registros anteriores serão preservados."
-      )
-
-      if (!confirmou) return
-    }
-
-    setErro("")
-    setAviso("")
-    setAlterando(x.id)
-
-    try {
-      await api(
-        `/fornecedores/${x.id}/${
-          x.ativo ? "desativar" : "reativar"
-        }`,
-        {
-          method: "POST",
-        }
-      )
-
-      setAviso(
-        x.ativo
-          ? "Fornecedor desativado."
-          : "Fornecedor reativado."
-      )
-
-      setPagina(1)
-      carregar()
-    } catch (e) {
-      setErro(e.message)
-    } finally {
-      setAlterando(null)
-    }
+  if (x.ativo) {
+    setConfirmacao(x)
+  } else {
+    alternar(x)
   }
+}
+
+async function alternar(x) {
+  if (!ehAdmin || alterando !== null) return
+
+  setErro("")
+  setAviso("")
+  setAlterando(x.id)
+
+  try {
+    await api(
+      `/fornecedores/${x.id}/${
+        x.ativo ? "desativar" : "reativar"
+      }`,
+      {
+        method: "POST",
+      }
+    )
+
+    setAviso(
+      x.ativo
+        ? "Fornecedor desativado."
+        : "Fornecedor reativado."
+    )
+
+    setPagina(1)
+    carregar()
+  } catch (e) {
+    setErro(e.message)
+  } finally {
+    setAlterando(null)
+    setConfirmacao(null)
+  }
+}
+
 
   const lista_ = lista(res)
   const total = res?.total ?? lista_.length
+
+  const temFiltros = Boolean(
+    busca || ativo !== "true"
+  )
+
+function limparFiltros() {
+  setBusca("")
+  setAtivo("true")
+  setPagina(1)
+}
 
   return (
     <>
@@ -310,8 +324,37 @@ export default function Fornecedores() {
         </p>
       )}
 
+      
       {!carregando && res && lista_.length === 0 && (
-        <p>Nenhum fornecedor encontrado.</p>
+        <EstadoVazio
+          icone={temFiltros ? Search : undefined}
+          titulo={
+            temFiltros
+              ? "Nenhum resultado encontrado"
+              : "Nenhum fornecedor ativo"
+          }
+          descricao={
+            temFiltros
+              ? "Nenhum fornecedor corresponde à pesquisa realizada. Experimente alterar os filtros."
+              : "Cadastre um fornecedor ou consulte os fornecedores inativos pelo filtro de situação."
+          }
+        >
+          {temFiltros ? (
+            <button
+              className="btn secundario"
+              onClick={limparFiltros}
+            >
+              Limpar filtros
+            </button>
+          ) : (
+            <button
+              className="btn primario"
+              onClick={() => setEdit(null)}
+            >
+              <Plus aria-hidden /> Novo fornecedor
+            </button>
+          )}
+        </EstadoVazio>
       )}
 
       {!carregando && (
@@ -357,7 +400,7 @@ export default function Fornecedores() {
                   <button
                     className="btn-link"
                     disabled={alterando !== null}
-                    onClick={() => alternar(x)}
+                    onClick={() => solicitarAlternancia(x)}
                   >
                     {alterando === x.id
                       ? "Aguarde…"
@@ -380,6 +423,22 @@ export default function Fornecedores() {
           onChange={setPagina}
         />
       )}
+
+    <ConfirmacaoDialog
+      aberto={confirmacao !== null}
+      titulo="Desativar fornecedor?"
+      descricao={
+        `Deseja desativar o fornecedor "${confirmacao?.nome ?? ""}"?\n\n` +
+        "Ele não estará disponível para novas compras, " +
+        "mas seus registros anteriores serão preservados."
+      }
+      textoConfirmar="Desativar"
+      enviando={alterando !== null}
+      onClose={() => setConfirmacao(null)}
+      onConfirmar={() => {
+        if (confirmacao) alternar(confirmacao)
+      }}
+    />
 
       <FornecedorDialog
         key={

@@ -7,6 +7,8 @@ import { api, ApiError, lista } from "../lib/api.js"
 import Campo from "../components/Campo.jsx"
 import FormDialog from "../components/FormDialog.jsx"
 import Paginacao from "../components/Paginacao.jsx"
+import EstadoVazio from "../components/EstadoVazio.jsx"
+import ConfirmacaoDialog from "../components/ConfirmacaoDialog.jsx"
 
 const POR = 20
 
@@ -238,6 +240,7 @@ export default function Itens() {
 
   const [carregando, setCarregando] = useState(true)
   const [alterando, setAlterando] = useState(null)
+  const [confirmacao, setConfirmacao] = useState(null)
   const [revisao, setRevisao] = useState(0)
 
   const carregar = useCallback(() => {
@@ -341,47 +344,49 @@ export default function Itens() {
     setPagina(1)
   }
 
-  async function alternar(i) {
-    if (alterando !== null) return
+  
+function solicitarAlternancia(i) {
+  if (!ehAdmin || alterando !== null) return
 
-    if (i.ativo) {
-      const confirmou = window.confirm(
-        `Deseja desativar o material "${i.nome}"?\n\n` +
-        "Ele não estará disponível para novas movimentações, " +
-        "mas continuará aparecendo no histórico."
-      )
-
-      if (!confirmou) return
-    }
-
-    setErro("")
-    setAviso("")
-    setAlterando(i.id)
-
-    try {
-      await api(
-        `/itens/${i.id}/${
-          i.ativo ? "desativar" : "reativar"
-        }`,
-        {
-          method: "POST",
-        }
-      )
-
-      setAviso(
-        i.ativo
-          ? "Material desativado."
-          : "Material reativado."
-      )
-
-      setPagina(1)
-      carregar()
-    } catch (e) {
-      setErro(e.message)
-    } finally {
-      setAlterando(null)
-    }
+  if (i.ativo) {
+    setConfirmacao(i)
+  } else {
+    alternar(i)
   }
+}
+
+async function alternar(i) {
+  if (!ehAdmin || alterando !== null) return
+
+  setErro("")
+  setAviso("")
+  setAlterando(i.id)
+
+  try {
+    await api(
+      `/itens/${i.id}/${
+        i.ativo ? "desativar" : "reativar"
+      }`,
+      {
+        method: "POST",
+      }
+    )
+
+    setAviso(
+      i.ativo
+        ? "Material desativado."
+        : "Material reativado."
+    )
+
+    setPagina(1)
+    carregar()
+  } catch (e) {
+    setErro(e.message)
+  } finally {
+    setAlterando(null)
+    setConfirmacao(null)
+  }
+}
 
   const itens = lista(res)
   const total = res?.total ?? itens.length
@@ -411,23 +416,29 @@ export default function Itens() {
         </p>
       )}
 
-      <div className="filtros">
+      <div className="filtros filtros-materiais">
         <label className="busca">
           <Search aria-hidden />
 
           <span className="so-leitor">
-            Buscar material
+            Buscar material por nome ou código
           </span>
 
           <input
+            id="busca-materiais"
             type="search"
-            placeholder="Nome ou código"
+            placeholder="Buscar materiais por nome ou código…"
             value={busca}
+            autoComplete="off"
             onChange={(e) => {
               setBusca(e.target.value)
               setPagina(1)
             }}
           />
+
+          <kbd className="atalho" aria-hidden>
+            Ctrl K
+          </kbd>
         </label>
 
         <label className="campo">
@@ -520,11 +531,39 @@ export default function Itens() {
             : `${total} materiais encontrados.`}
         </p>
       )}
-
+      
       {!carregando &&
         res &&
         itens.length === 0 && (
-          <p>Nenhum material encontrado.</p>
+          <EstadoVazio
+            icone={temFiltros ? Search : undefined}
+            titulo={
+              temFiltros
+                ? "Nenhum resultado encontrado"
+                : "Nenhum material ativo"
+            }
+            descricao={
+              temFiltros
+                ? "Nenhum material corresponde aos filtros selecionados. Experimente alterar ou limpar os filtros."
+                : "Cadastre um material ou consulte os materiais inativos utilizando o filtro de situação."
+            }
+          >
+            {temFiltros ? (
+              <button
+                className="btn secundario"
+                onClick={limparFiltros}
+              >
+                <X aria-hidden /> Limpar filtros
+              </button>
+            ) : (
+              <button
+                className="btn primario"
+                onClick={() => setEdit(null)}
+              >
+                <Plus aria-hidden /> Novo material
+              </button>
+            )}
+          </EstadoVazio>
         )}
 
       {!carregando && (
@@ -570,7 +609,7 @@ export default function Itens() {
                   <button
                     className="btn-link"
                     disabled={alterando !== null}
-                    onClick={() => alternar(i)}
+                    onClick={() => solicitarAlternancia(i)}
                   >
                     {alterando === i.id
                       ? "Aguarde…"
@@ -593,6 +632,22 @@ export default function Itens() {
           onChange={setPagina}
         />
       )}
+
+    <ConfirmacaoDialog
+      aberto={confirmacao !== null}
+      titulo="Desativar material?"
+      descricao={
+        `Deseja desativar o material "${confirmacao?.nome ?? ""}"?\n\n` +
+        "Ele não estará disponível para novas movimentações, " +
+        "mas continuará aparecendo no histórico."
+      }
+      textoConfirmar="Desativar"
+      enviando={alterando !== null}
+      onClose={() => setConfirmacao(null)}
+      onConfirmar={() => {
+        if (confirmacao) alternar(confirmacao)
+      }}
+    />
 
       <ItemDialog
         key={

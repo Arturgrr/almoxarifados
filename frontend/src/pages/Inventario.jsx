@@ -8,6 +8,7 @@ import {
 } from "lucide-react"
 import { api, ApiError } from "../lib/api.js"
 import { data, qtd } from "../lib/format.js"
+import EstadoVazio from "../components/EstadoVazio.jsx"
 
 const MOTIVOS = [
   ["quebra", "Quebra"],
@@ -115,6 +116,8 @@ export default function Inventario() {
   const podeEditar =
     aberto && obraAtiva && !erroObra
 
+  const semItens = res?.itens?.length === 0
+
   const salvarContagem = () =>
     api(`${base}/contagem`, {
       method: "PUT",
@@ -171,7 +174,7 @@ export default function Inventario() {
   }
 
   const finalizar = () => {
-    if (!podeEditar || ocupado) return
+    if (!podeEditar || ocupado || semItens) return
 
     executar(async () => {
       await salvarContagem()
@@ -310,13 +313,26 @@ export default function Inventario() {
         </p>
       )}
 
-      {podeEditar && (
-        <p className="suave">
-          Informe a quantidade contada de cada
-          material e clique em “Salvar contagem”
-          para ver as diferenças.
-        </p>
-      )}
+      
+{podeEditar && !semItens && (
+  <p className="suave">
+    Informe a quantidade contada de cada
+    material e clique em “Salvar contagem”
+    para ver as diferenças.
+  </p>
+)}
+
+{semItens && (
+  <EstadoVazio
+    titulo="Nenhum material para contar"
+    descricao={
+      podeEditar
+        ? "Este inventário não possui materiais disponíveis para contagem. Cancele-o e selecione uma categoria que possua estoque."
+        : "Não existem materiais registrados neste inventário."
+    }
+  />
+)}
+
 
       <ul className="saldos">
         {res.itens.map((i) => {
@@ -485,11 +501,12 @@ export default function Inventario() {
         })}
       </ul>
 
+      
       {podeEditar && (
         <div className="acoes sem-fixo">
           <button
             className="btn secundario"
-            disabled={ocupado}
+            disabled={ocupado || semItens}
             onClick={() =>
               executar(
                 salvarContagem,
@@ -502,7 +519,7 @@ export default function Inventario() {
 
           <button
             className="btn primario"
-            disabled={ocupado}
+            disabled={ocupado || semItens}
             onClick={finalizar}
           >
             Finalizar inventário
