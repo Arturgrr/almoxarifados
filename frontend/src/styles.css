@@ -175,7 +175,8 @@ svg { width: 1.25rem; height: 1.25rem; flex: none; }
 .mov-topo { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .mov-topo .selo { margin-left: 0; }
 .mov-corpo { display: flex; justify-content: space-between; gap: 1rem; }
-.mov-corpo > div:first-child { display: flex; flex-direction: column; }
+.mov-corpo > div:first-child {display: flex; flex-direction: column; min-width: 0; gap: .25rem; overflow-wrap: anywhere;}
+.mov-corpo .saldo-qtd {display: flex; flex-direction: column; gap: .25rem; flex-shrink: 0;}
 .tipo { font-size: .78rem; font-weight: 700; padding: .18rem .65rem; border-radius: 99px; background: var(--cinza-claro); }
 .tipo-entrada { background: var(--verde-claro); color: var(--verde-escuro); }
 .tipo-saida { background: var(--ambar-claro); color: var(--ambar-texto); }
@@ -315,3 +316,96 @@ svg { width: 1.25rem; height: 1.25rem; flex: none; }
   .tabela td::before { content: attr(data-label); color: var(--suave); font-size: .75rem; text-align: left; flex: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Ajustes de inventário no histórico */
+.tipo-ajuste {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+/* Espaçamento entre os dados da movimentação */
+.mov-corpo {
+  gap: 1rem;
+}
+
+.mov-corpo .saldo-qtd {
+  align-items: flex-end;
+  text-align: right;
+}
+
+
+/* Confirmação de encerramento de empreendimento */
+
+.encerrar-alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: 1rem;
+  border: 1px solid #e7c878;
+  border-radius: var(--raio);
+  background: #fff7e0;
+  color: #795300;
+}
+
+.encerrar-alerta > svg {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+}
+
+.encerrar-alerta p {
+  margin: .4rem 0 0;
+  font-size: .9rem;
+  line-height: 1.5;
+}
+
+.encerrar-saldos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid #dfe1e6;
+  border-radius: var(--raio);
+}
+
+.encerrar-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .85rem;
+}
+
+.encerrar-item + .encerrar-item {
+  border-top: 1px solid #dfe1e6;
+}
+
+.encerrar-item > div {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.encerrar-qtd {
+  flex-shrink: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dialogo .check > input {
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .encerrar-item {
+    gap: .75rem;
+    padding: .75rem;
+  }
+
+  .encerrar-alerta {
+    padding: .75rem;
+  }
+}
