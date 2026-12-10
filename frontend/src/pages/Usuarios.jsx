@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { KeyRound, Plus, Search } from "lucide-react"
 import { useAuth } from "../auth/AuthContext.jsx"
 import { api, ApiError, lista } from "../lib/api.js"
 import Campo from "../components/Campo.jsx"
 import FormDialog from "../components/FormDialog.jsx"
+import ConfirmacaoDialog from "../components/ConfirmacaoDialog.jsx"
 
 const PERFIS = [["admin", "Administrador"], ["obra", "Usuário de obra"]]
 const ou = (s) => (s?.trim() ? s.trim() : null)
@@ -93,6 +94,10 @@ export default function Usuarios() {
   const [aviso, setAviso] = useState("")
   const [erro, setErro] = useState("")
 
+  const [confirmacao, setConfirmacao] = useState(null)
+  const [alterando, setAlterando] = useState(false)
+  const bloqueio = useRef(false)
+
   const carregar = useCallback(() => {
     setErro("")
     api("/usuarios", { params: { busca: busca.trim(), perfil, ativo } })
@@ -101,14 +106,30 @@ export default function Usuarios() {
 
   useEffect(() => { const t = setTimeout(carregar, 250); return () => clearTimeout(t) }, [carregar])
 
+  function solicitarAlternancia(u) {
+    if (bloqueio.current || u.id === eu.id) return
+    if (u.ativo) setConfirmacao(u)
+    else alternar(u)
+  }
+
   async function alternar(u) {
+    if (bloqueio.current || u.id === eu.id) return
     const desativando = u.ativo
-    if (desativando && !window.confirm(`Desativar ${u.nome}? Ele perde o acesso imediatamente.`)) return
+    bloqueio.current = true
+    setAlterando(true)
+    setErro("")
+    setAviso("")
     try {
       await api(`/usuarios/${u.id}/${desativando ? "desativar" : "reativar"}`, { method: "POST" })
-      setErro(""); setAviso(desativando ? "Usuário desativado." : "Usuário reativado.")
+      setAviso(desativando ? "Usuário desativado." : "Usuário reativado.")
       carregar()
-    } catch (e) { setAviso(""); setErro(e.message) }
+    } catch (e) {
+      setErro(e.message)
+    } finally {
+      bloqueio.current = false
+      setAlterando(false)
+      setConfirmacao(null)
+    }
   }
 
   return (
@@ -160,11 +181,20 @@ export default function Usuarios() {
             <div className="linha-acoes">
               <button className="btn-link" onClick={() => setEdit(u)}>Editar</button>
               <button className="btn-link" onClick={() => setSenhaDe(u)}><KeyRound aria-hidden /> Redefinir senha</button>
-              {u.id !== eu.id && <button className="btn-link" onClick={() => alternar(u)}>{u.ativo ? "Desativar" : "Reativar"}</button>}
+              {u.id !== eu.id && <button className="btn-link" disabled={alterando} onClick={() => solicitarAlternancia(u)}>{u.ativo ? "Desativar" : "Reativar"}</button>}
             </div>
           </li>
         ))}
       </ul>
+      <ConfirmacaoDialog
+        aberto={confirmacao !== null}
+        titulo="Desativar usuário?"
+        descricao={`Deseja desativar "${confirmacao?.nome ?? ""}"? Ele perde o acesso imediatamente.`}
+        textoConfirmar="Desativar"
+        enviando={alterando}
+        onClose={() => { if (!bloqueio.current) setConfirmacao(null) }}
+        onConfirmar={() => { if (confirmacao) alternar(confirmacao) }}
+      />
       <UsuarioDialog
         key={edit === undefined ? "fechado" : edit?.id ?? "novo"}
         usuario={edit}

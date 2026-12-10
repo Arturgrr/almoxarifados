@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import {
@@ -9,6 +8,7 @@ import {
 import { api, ApiError } from "../lib/api.js"
 import { data, qtd } from "../lib/format.js"
 import EstadoVazio from "../components/EstadoVazio.jsx"
+import ConfirmacaoDialog from "../components/ConfirmacaoDialog.jsx"
 
 const MOTIVOS = [
   ["quebra", "Quebra"],
@@ -50,6 +50,7 @@ export default function Inventario() {
   const [erroObra, setErroObra] = useState("")
   const [aviso, setAviso] = useState("")
   const [ocupado, setOcupado] = useState(false)
+  const [confirmarCancelamento, setConfirmarCancelamento] = useState(false)
 
   const aplicar = useCallback((r) => {
     setRes(r)
@@ -69,6 +70,7 @@ export default function Inventario() {
   useEffect(() => {
     let vigente = true
 
+    setConfirmarCancelamento(false)
     setObra(null)
     setRes(null)
     setCont({})
@@ -201,27 +203,24 @@ export default function Inventario() {
     })
   }
 
-  const cancelar = () => {
+  const cancelar = async () => {
     if (!podeEditar || ocupado) return
 
-    const confirmou = window.confirm(
-      "Cancelar este inventário? " +
-      "A contagem será descartada e o saldo não muda."
-    )
+    try {
+      await executar(async () => {
+        await api(`${base}/cancelar`, {
+          method: "POST",
+        })
 
-    if (!confirmou) return
-
-    executar(async () => {
-      await api(`${base}/cancelar`, {
-        method: "POST",
+        nav(`/obras/${id}/inventarios`, {
+          state: {
+            aviso: "Inventário cancelado.",
+          },
+        })
       })
-
-      nav(`/obras/${id}/inventarios`, {
-        state: {
-          aviso: "Inventário cancelado.",
-        },
-      })
-    })
+    } finally {
+      setConfirmarCancelamento(false)
+    }
   }
 
   const setJ = (k, campo, v) => {
@@ -528,12 +527,21 @@ export default function Inventario() {
           <button
             className="btn perigo"
             disabled={ocupado}
-            onClick={cancelar}
+            onClick={() => setConfirmarCancelamento(true)}
           >
             Cancelar inventário
           </button>
         </div>
       )}
+      <ConfirmacaoDialog
+        aberto={confirmarCancelamento && podeEditar}
+        titulo="Cancelar inventário?"
+        descricao="A contagem será descartada e o saldo não muda."
+        textoConfirmar="Cancelar inventário"
+        enviando={ocupado}
+        onClose={() => setConfirmarCancelamento(false)}
+        onConfirmar={cancelar}
+      />
     </>
   )
 }

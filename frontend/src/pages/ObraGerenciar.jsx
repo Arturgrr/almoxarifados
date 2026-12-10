@@ -1,10 +1,10 @@
-
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { ArrowLeft, TriangleAlert } from "lucide-react"
 import { api, lista } from "../lib/api.js"
 import { data, qtd } from "../lib/format.js"
 import ObraDialog from "../components/ObraDialog.jsx"
+import ConfirmacaoDialog from "../components/ConfirmacaoDialog.jsx"
 
 function EncerrarDialog({
   obra,
@@ -292,6 +292,7 @@ export default function ObraGerenciar() {
     useState(true)
 
   const [ocupado, setOcupado] = useState(false)
+  const [confirmacao, setConfirmacao] = useState(null)
   const [encerrarAberto, setEncerrarAberto] =
     useState(false)
 
@@ -319,6 +320,7 @@ export default function ObraGerenciar() {
     setErro("")
     setAviso("")
     setEncerrarAberto(false)
+    setConfirmacao(null)
     setErroUsuarios("")
     setCarregandoUsuarios(true)
 
@@ -398,40 +400,38 @@ export default function ObraGerenciar() {
     }
   }
 
-  async function removerMembro(m) {
-    const confirmou = window.confirm(
-      `Remover "${m.nome}" da equipe?\n\n` +
-        "O usuário perderá o acesso a esta obra, " +
-        "mas suas movimentações continuarão no histórico."
-    )
-
-    if (!confirmou) return
-
-    await rodar(
-      () =>
-        api(
-          `/empreendimentos/${id}/equipe/${m.id}`,
-          { method: "DELETE" }
-        ),
-      "Membro removido."
-    )
+  function removerMembro(m) {
+    if (ocupado) return
+    setConfirmacao({ tipo: "remover", membro: m })
   }
 
-  async function reabrirObra() {
-    const confirmou = window.confirm(
-      `Deseja reabrir "${obra.nome}"?\n\n` +
-        "O empreendimento voltará a aceitar movimentações."
-    )
+  function reabrirObra() {
+    if (ocupado || !obra || obra.status === "em_andamento") return
+    setConfirmacao({ tipo: "reabrir", nome: obra.nome })
+  }
 
-    if (!confirmou) return
+  async function confirmarAcao() {
+    if (!confirmacao || ocupado) return
 
-    await rodar(
-      () =>
-        api(`/empreendimentos/${id}/reabrir`, {
-          method: "POST",
-        }),
-      "Obra reaberta."
-    )
+    try {
+      if (confirmacao.tipo === "remover") {
+        await rodar(
+          () => api(`/empreendimentos/${id}/equipe/${confirmacao.membro.id}`, {
+            method: "DELETE",
+          }),
+          "Membro removido."
+        )
+      } else if (confirmacao.tipo === "reabrir") {
+        await rodar(
+          () => api(`/empreendimentos/${id}/reabrir`, {
+            method: "POST",
+          }),
+          "Obra reaberta."
+        )
+      }
+    } finally {
+      setConfirmacao(null)
+    }
   }
 
   const encerrada =
@@ -629,6 +629,24 @@ export default function ObraGerenciar() {
           </form>
         </>
       )}
+
+      <ConfirmacaoDialog
+        aberto={confirmacao !== null}
+        titulo={confirmacao?.tipo === "reabrir" ? "Reabrir obra?" : "Remover membro?"}
+        descricao={
+          confirmacao?.tipo === "reabrir"
+            ? `Deseja reabrir "${confirmacao.nome}"?\n\n` +
+              "O empreendimento voltará a aceitar movimentações."
+            : `Remover "${confirmacao?.membro?.nome ?? ""}" da equipe?\n\n` +
+              "O usuário perderá o acesso a esta obra, " +
+              "mas suas movimentações continuarão no histórico."
+        }
+        textoConfirmar={confirmacao?.tipo === "reabrir" ? "Reabrir obra" : "Remover membro"}
+        perigo={confirmacao?.tipo !== "reabrir"}
+        enviando={ocupado}
+        onClose={() => setConfirmacao(null)}
+        onConfirmar={confirmarAcao}
+      />
 
       <ObraDialog
         key={
