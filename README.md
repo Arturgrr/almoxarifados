@@ -38,8 +38,8 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up --build -d
 ```
 
 Acesse http://localhost:8088 com `admin@a2g.com.br` / `trocar123`. Para usar outra porta, defina
-`WEB_PORT`. A API aplica as migrações sozinha ao subir. Para apagar os dados: acrescente `down -v`
-no lugar de `up --build -d`.
+`WEB_PORT`. A API aplica as migrações sozinha ao subir. Para parar e apagar os dados, troque
+`up --build -d` por `down -v`.
 
 ### Deploy
 
