@@ -25,7 +25,7 @@ export default function Consulta() {
       <Link to="/painel" className="voltar"><ArrowLeft aria-hidden /> Painel</Link>
       <h1>Consultar material nas obras</h1>
       <p className="suave">Veja onde um material está em estoque antes de comprar.</p>
-      <div className="form"><ItemPicker value={item} onChange={setItem} /></div>
+      <div className="form consulta-busca"><ItemPicker value={item} onChange={setItem} /></div>
       {erro && <p role="alert" className="erro">{erro}</p>}
       {item && !res && !erro && <p>Carregando…</p>}
       {res && saldos.length === 0 && <p>Este material não tem saldo em nenhuma obra.</p>}
