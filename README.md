@@ -26,8 +26,28 @@ porque o navegador bloqueia chamadas feitas de um arquivo local.
 ```
 docs/        requisitos e documentação da API
 backend/     API REST em Go
-frontend/    interface web (em desenvolvimento)
+frontend/    interface web em React
 ```
+
+## Rodando com Docker
+
+A forma mais rápida de subir o sistema completo (banco, API e frontend):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml up --build -d
+```
+
+Acesse http://localhost:8088 com `admin@a2g.com.br` / `trocar123`. Para usar outra porta, defina
+`WEB_PORT`. A API aplica as migrações sozinha ao subir. Para apagar os dados: acrescente `down -v`
+no lugar de `up --build -d`.
+
+### Deploy
+
+O `docker-compose.yml` da raiz é o de produção, publicado no Coolify em
+https://almoxarifados.arturgrr.com. Só o serviço `web` (nginx) é exposto: ele serve o frontend e
+repassa `/api` e `/docs` para a API, então front e API ficam na mesma origem e o cookie de sessão
+funciona sem CORS. Variáveis obrigatórias: `DB_PASSWORD`, `ADMIN_EMAIL` e `ADMIN_PASSWORD`
+(mín. 8 caracteres). O HTTPS fica a cargo do proxy do Coolify.
 
 ## Backend
 
